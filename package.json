@@ -1,0 +1,9 @@
+{
+  "name": "bonk-forge",
+  "version": "1.0.0",
+  "description": "锻炉地鼠：共振重锤 (Bonk Forge) — 高打击感、含构筑深度的解压打地鼠网页游戏",
+  "scripts": {
+    "start": "node server.mjs",
+    "dev": "node server.mjs"
+  }
+}

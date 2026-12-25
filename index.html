@@ -1,0 +1,329 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>锻炉地鼠：共振重锤 · BONK FORGE</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div id="app" class="app-shell">
+    <!-- Ambient Forge Glow Backdrop -->
+    <div class="ambient-glow" aria-hidden="true"></div>
+
+    <!-- Top HUD -->
+    <header class="hud-top">
+      <div class="hud-group hud-left">
+        <div class="brand-badge">
+          <span class="brand-icon" aria-hidden="true">⚒</span>
+          <div>
+            <div class="brand-title">锻炉地鼠</div>
+            <div class="brand-sub" id="hud-mode-label">锻炉闯关</div>
+          </div>
+        </div>
+        <div class="stat-pill wave-pill" id="hud-wave-pill">
+          <span class="pill-label">波次</span>
+          <span class="pill-value" id="hud-wave">1 / 6</span>
+        </div>
+        <div class="stat-pill gold-pill">
+          <span class="pill-icon">◈</span>
+          <span class="pill-value" id="hud-gold">0</span>
+        </div>
+      </div>
+
+      <div class="hud-center">
+        <div class="score-quota-card" id="score-quota-card">
+          <div class="score-row">
+            <div class="score-block">
+              <span class="score-label">本波积分</span>
+              <span class="score-number" id="hud-wave-score">0</span>
+            </div>
+            <div class="quota-sep" id="hud-quota-sep">/</div>
+            <div class="quota-block" id="hud-quota-block">
+              <span class="score-label" id="hud-quota-label">目标配额</span>
+              <span class="quota-number" id="hud-quota">800</span>
+            </div>
+            <div class="combo-badge" id="hud-combo-badge" data-tier="0">
+              <span class="combo-count" id="hud-combo">0</span>
+              <span class="combo-mult" id="hud-mult">x1.0</span>
+            </div>
+          </div>
+          <div class="quota-bar-track" id="quota-bar-track">
+            <div class="quota-bar-fill" id="quota-bar-fill"></div>
+            <div class="quota-bar-shine"></div>
+          </div>
+        </div>
+
+        <!-- Boss HP Bar (shown during Boss waves) -->
+        <div class="boss-bar-wrap hidden" id="boss-bar-wrap">
+          <div class="boss-bar-head">
+            <span class="boss-name" id="boss-name">⚙ 地心钻头鼠王</span>
+            <span class="boss-hp-text" id="boss-hp-text">18 / 18</span>
+          </div>
+          <div class="boss-bar-track">
+            <div class="boss-bar-fill" id="boss-bar-fill"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="hud-group hud-right">
+        <div class="timer-pill" id="hud-timer-pill">
+          <span class="timer-label" id="hud-timer-label">剩余</span>
+          <span class="timer-value" id="hud-timer">32.0s</span>
+        </div>
+        <button class="icon-btn" id="btn-guide" title="地鼠图鉴与机制 (G)">
+          <span>图鉴</span>
+        </button>
+        <button class="icon-btn" id="btn-music" title="开关动感配乐 (B)" aria-pressed="true">
+          <span id="music-icon">♫</span>
+        </button>
+        <button class="icon-btn" id="btn-sound" title="开关打击音效 (M)" aria-pressed="true">
+          <span id="sound-icon">音效</span>
+        </button>
+        <button class="icon-btn" id="btn-pause" title="暂停 / 菜单 (Esc)">
+          <span>❚❚</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Main Play Stage -->
+    <main class="stage-wrap">
+      <div class="canvas-frame" id="canvas-frame">
+        <canvas id="game-canvas"></canvas>
+        <!-- Wave / Event Banner inside stage -->
+        <div class="stage-banner hidden" id="stage-banner">
+          <div class="stage-banner-sub" id="stage-banner-sub">WAVE 1</div>
+          <div class="stage-banner-title" id="stage-banner-title">暖炉试敲</div>
+          <div class="stage-banner-hint" id="stage-banner-hint">左键快敲 · 黄金圆环精准暴击</div>
+        </div>
+      </div>
+    </main>
+
+    <!-- Bottom Tactical Dock -->
+    <footer class="hud-bottom">
+      <!-- Resonance / Fever Meter -->
+      <div class="dock-section fever-section">
+        <div class="dock-head">
+          <span class="dock-label">🔥 共振狂热 <span class="hotkey-tag">FEVER</span></span>
+          <span class="dock-meta" id="hud-fever-text">0%</span>
+        </div>
+        <div class="fever-track" id="fever-track">
+          <div class="fever-fill" id="fever-fill"></div>
+        </div>
+      </div>
+
+      <!-- Heavy Slam Pips -->
+      <div class="dock-section slam-section">
+        <div class="dock-head">
+          <span class="dock-label">⚡ 重锤震荡 <span class="hotkey-tag">右键 / Space</span></span>
+          <span class="dock-meta" id="hud-slam-mode-hint">破甲 · 震波 · 弹反</span>
+        </div>
+        <div class="slam-pips" id="hud-slam-pips"></div>
+      </div>
+
+      <!-- Active Relics Tray -->
+      <div class="dock-section relics-section">
+        <div class="dock-head">
+          <span class="dock-label">✦ 已锻造圣物</span>
+          <span class="dock-meta" id="hud-relic-count">0 件</span>
+        </div>
+        <div class="relic-tray" id="hud-relic-tray">
+          <div class="relic-empty">通关波次即可在锻造工坊构筑强力连锁圣物</div>
+        </div>
+      </div>
+
+      <!-- Zen Quick Controls (hidden in Roguelite mode) -->
+      <div class="dock-section zen-controls hidden" id="zen-controls">
+        <div class="dock-head">
+          <span class="dock-label">☯ 解压调节</span>
+          <span class="dock-meta" id="zen-hits-counter">总敲击 0</span>
+        </div>
+        <div class="zen-btn-row">
+          <button class="zen-toggle active" data-zen-speed="normal">舒适节拍</button>
+          <button class="zen-toggle" data-zen-speed="turbo">狂暴倾泻</button>
+          <button class="zen-toggle" id="btn-zen-fever">瞬间狂热!</button>
+        </div>
+      </div>
+    </footer>
+
+    <!-- Floating Relic Tooltip -->
+    <div class="relic-tooltip hidden" id="relic-tooltip">
+      <div class="tooltip-head">
+        <span class="tooltip-name" id="tooltip-name"></span>
+        <span class="tooltip-rarity" id="tooltip-rarity"></span>
+      </div>
+      <div class="tooltip-desc" id="tooltip-desc"></div>
+      <div class="tooltip-stat" id="tooltip-stat"></div>
+    </div>
+
+    <!-- ==================== OVERLAYS ==================== -->
+
+    <!-- 1. Title / Setup Overlay -->
+    <div class="modal-backdrop" id="modal-title">
+      <div class="modal-card title-card">
+        <div class="title-hero">
+          <div class="title-kicker">TACTILE ROGUELITE ARCADE</div>
+          <h1 class="title-main">锻炉地鼠：共振重锤</h1>
+          <p class="title-sub">
+            左键极速节拍快敲，右键蓄能重锤破甲震荡。<br />
+            引爆磁暴与爆裂连锁，在锻造工坊打造离谱构筑，把压力砸个粉碎！
+          </p>
+        </div>
+
+        <div class="setup-section">
+          <div class="section-heading">选择你的战锤流派</div>
+          <div class="hammer-grid" id="hammer-selector"></div>
+        </div>
+
+        <div class="setup-section">
+          <div class="section-heading">选择游玩模式</div>
+          <div class="mode-grid">
+            <button class="mode-card selected" data-mode="roguelite">
+              <div class="mode-head">
+                <span class="mode-title">⚒ 锻炉闯关（推荐）</span>
+                <span class="mode-tag">构筑深度</span>
+              </div>
+              <p class="mode-desc">6 大递进波次 + 2 场鼠王 Boss 战 + 战间三选一圣物锻造与矿洞附魔，通关后可进入无尽超载！</p>
+            </button>
+            <button class="mode-card" data-mode="zen">
+              <div class="mode-head">
+                <span class="mode-title">☯ 禅意狂敲（纯解压）</span>
+                <span class="mode-tag tag-zen">无限畅敲</span>
+              </div>
+              <p class="mode-desc">无倒计时、无失败压力，自由切换「狂暴倾泻」和「瞬间狂热」，自带全连锁特效，纯粹爽敲解压。</p>
+            </button>
+          </div>
+        </div>
+
+        <div class="title-footer">
+          <div class="best-record" id="title-best-record">
+            最佳纪录：尚无通关记录
+          </div>
+          <div class="title-actions">
+            <button class="btn-secondary" id="btn-title-guide">查看图鉴与操作</button>
+            <button class="btn-primary btn-lg" id="btn-start-game">挥锤开敲 ⚒</button>
+          </div>
+        </div>
+
+        <div class="controls-strip">
+          <span><b>左键</b> 瞬发快敲（支持键盘 <kbd>QWE</kbd> <kbd>ASD</kbd> <kbd>ZXC</kbd>）</span>
+          <span><b>右键 / Space</b> 重锤震荡（破甲·十字波·弹反尖刺）</span>
+          <span><b>黄金圆环</b> 精准暴击 +50%</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- 2. Inter-Wave Forge Workshop Modal -->
+    <div class="modal-backdrop hidden" id="modal-forge">
+      <div class="modal-card forge-card">
+        <div class="forge-header">
+          <div>
+            <div class="forge-kicker" id="forge-kicker">WAVE 1 CLEARED</div>
+            <h2 class="forge-title">锻造工坊 · 构筑强化</h2>
+          </div>
+          <div class="forge-wallet">
+            <span class="wallet-label">持有矿金</span>
+            <span class="wallet-gold" id="forge-gold">0 ◈</span>
+          </div>
+        </div>
+
+        <div class="wave-summary-strip" id="forge-wave-summary"></div>
+
+        <!-- Relic Draft (Pick 1 of 3) -->
+        <div class="forge-block">
+          <div class="forge-block-head">
+            <span class="section-heading">① 选择一件锻造圣物（免费 3 选 1）</span>
+            <button class="btn-small" id="btn-reroll-relics">重铸货架 (<span id="reroll-cost">30</span> ◈)</button>
+          </div>
+          <div class="relic-draft-grid" id="relic-draft-grid"></div>
+        </div>
+
+        <!-- Hole Enchanting Workshop -->
+        <div class="forge-block">
+          <div class="forge-block-head">
+            <span class="section-heading">② 矿洞附魔（可选 · 消耗矿金永久改造 3×3 棋盘格）</span>
+            <div class="enchant-palette" id="enchant-palette"></div>
+          </div>
+          <div class="enchant-board-row">
+            <div class="mini-board" id="enchant-mini-board"></div>
+            <div class="enchant-info-panel" id="enchant-info-panel">
+              <div class="enchant-info-title">点击上方附魔类型，再点击左侧任意矿洞</div>
+              <div class="enchant-info-desc">打造属于你的高产格子：比如把中心洞附魔为「磁能洞」或「熔炉洞」，配合雷霆/爆裂圣物产生毁天灭地的连锁！</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="forge-footer">
+          <div class="next-wave-preview" id="next-wave-preview"></div>
+          <button class="btn-primary btn-lg" id="btn-next-wave">进入下一波 →</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 3. Victory / Endless / Game Over Modal -->
+    <div class="modal-backdrop hidden" id="modal-result">
+      <div class="modal-card result-card">
+        <div class="result-kicker" id="result-kicker">RUN COMPLETE</div>
+        <h2 class="result-title" id="result-title">锻炉主宰！</h2>
+        <p class="result-sub" id="result-sub"></p>
+
+        <div class="result-stats-grid" id="result-stats-grid"></div>
+
+        <div class="result-build-wrap">
+          <div class="section-heading">本局最终构筑</div>
+          <div class="result-relic-list" id="result-relic-list"></div>
+        </div>
+
+        <div class="result-actions" id="result-actions"></div>
+      </div>
+    </div>
+
+    <!-- 4. Pause Modal -->
+    <div class="modal-backdrop hidden" id="modal-pause">
+      <div class="modal-card pause-card">
+        <h2 class="pause-title">锻炉暂歇</h2>
+        <p class="pause-sub">喝口水，活动下手腕，随时回来继续猛敲！</p>
+        <div class="pause-actions">
+          <button class="btn-primary" id="btn-resume">继续敲击</button>
+          <button class="btn-secondary" id="btn-pause-guide">查看图鉴与机制</button>
+          <button class="btn-secondary" id="btn-restart-run">重新开局</button>
+          <button class="btn-ghost" id="btn-back-title">返回主菜单</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 5. Field Guide / Compendium Modal -->
+    <div class="modal-backdrop hidden" id="modal-guide">
+      <div class="modal-card guide-card">
+        <div class="guide-header">
+          <div>
+            <div class="forge-kicker">FIELD GUIDE</div>
+            <h2 class="forge-title">地鼠生态与核心机制</h2>
+          </div>
+          <button class="icon-btn" id="btn-close-guide">✕</button>
+        </div>
+
+        <div class="guide-mechanics">
+          <div class="mech-chip"><b>左键 / QWE-ASD-ZXC</b>：零延迟快敲，连击推进五声音阶与倍率（最高 x8）</div>
+          <div class="mech-chip"><b>右键 / Space</b>：重锤震荡！十字范围冲击，一击破甲、安全弹反尖刺怪、引爆连锁</div>
+          <div class="mech-chip"><b>精准暴击 (SNAP)</b>：地鼠冒头瞬间出现金色光环时击中，+50% 积分与双倍狂热充能</div>
+          <div class="mech-chip"><b>空间连锁</b>：引爆「磁暴电鼠」横竖电弧、引爆「爆裂矿鼠」3×3 炸裂，两者可互相套娃触发多米诺！</div>
+        </div>
+
+        <div class="guide-grid" id="guide-mole-grid"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modular game scripts (zero-build, works via both http:// and file://) -->
+  <script src="src/constants.js"></script>
+  <script src="src/audio.js"></script>
+  <script src="src/relics.js"></script>
+  <script src="src/particles.js"></script>
+  <script src="src/moles.js"></script>
+  <script src="src/renderer.js"></script>
+  <script src="src/game.js"></script>
+  <script src="src/ui.js"></script>
+  <script src="src/main.js"></script>
+</body>
+</html>
